@@ -655,6 +655,37 @@ Automation:
   autoChampConfig: Auto Configuration
 
 AutoGameflow:
+  tft:
+    title: Standalone Teamfight Tactics client
+    mode: Match confirmation
+    description: Start queueing manually. When a match is found, get a Windows notification or let Akari accept it.
+    off: Off
+    notify: Notify only
+    auto: Auto-accept
+    delaySeconds: Auto-accept delay (seconds)
+    calibration: Accept button calibration
+    instructions: Start calibration and queue within two minutes. When a match is found, hover over the center of the Accept text and press Ctrl+Alt+F8, then accept that match manually. TFT can be covered by another window. Restore it if minimized. Recalibrate after changing window size, scaling, or language.
+    calibrate: Start calibration
+    recalibrate: Recalibrate
+    cancelCalibration: Cancel calibration
+    status:
+      off: Off
+      waitingForClient: Waiting for the standalone TFT client log
+      waiting: Waiting for a match
+      searching: Searching for a match
+      found: Match found. Accept in the TFT client.
+      accepting: Checking the Accept button
+      buttonUnavailable: Accept button could not be located. Accept in the TFT client.
+      cancelled: Auto-accept was cancelled for this match
+      needsCalibration: Calibrate the Accept button first. Accept this match manually.
+      calibrationArmed: Calibration armed. Press Ctrl+Alt+F8 when the prompt appears.
+      calibrationFailed: Calibration did not complete. Try again with the pointer centered on the Accept text.
+      calibrated: Calibration saved. Accept this match manually.
+      shortcutUnavailable: Ctrl+Alt+F8 is in use. Release it and try again.
+      clickSent: Sent Accept to the TFT window. Waiting for the client to confirm.
+      accepted: The TFT client confirmed acceptance.
+      expired: This ready check expired.
+      error: Could not monitor TFT matchmaking. See the Akari log.
   title: Gameflow
   secondsPlaceholder: Seconds
 
@@ -852,6 +883,18 @@ SideBarFixed:
   respawnTimer:
     timeLeft: Respawn in {{seconds}} s
 
+TftWindow:
+  title: League Akari · TFT Mini
+  show: Show TFT mini window
+  confirmWithin: Confirm within {{seconds}} s
+  enabled: TFT mini window
+  enabledDescription: Show the mini window when standalone TFT starts.
+StandaloneTftClient:
+  running: Standalone Teamfight Tactics is running
+  'off': TFT match confirmation is off
+  notify: TFT match notifications are enabled
+  auto: TFT auto-accept is enabled
+  settings: TFT matchmaking settings
 ClientConnection:
   noData: No Data
   connectedGroup: Connected

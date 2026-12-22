@@ -1,3 +1,4 @@
+import { TftReadyCheckMode, TftReadyCheckView } from '@shared/types/tft-ready-check'
 import { defineStore } from 'pinia'
 import { ref, shallowReactive, shallowRef } from 'vue'
 
@@ -19,6 +20,8 @@ export const useAutoGameflowStore = defineStore('shard:auto-gameflow-renderer', 
     playAgainEnabled: false,
     autoAcceptEnabled: false,
     autoAcceptDelaySeconds: 0,
+    tftReadyCheckMode: 'off' as TftReadyCheckMode,
+    tftAutoAcceptDelaySeconds: 2,
     autoReconnectEnabled: false,
     autoMatchmakingEnabled: false,
     autoMatchmakingMaximumMatchDuration: 0,
@@ -41,6 +44,13 @@ export const useAutoGameflowStore = defineStore('shard:auto-gameflow-renderer', 
   const willDodgeAt = ref(-1)
   const willDodgeAtLastSecond = ref(false)
   const activityStartStatus = ref('unavailable')
+  const tftReadyCheck = shallowRef<TftReadyCheckView>({
+    status: 'waitingForClient',
+    expiresAt: null,
+    autoAcceptAt: null,
+    canAccept: false
+  })
+  const tftAcceptConfigured = ref(false)
 
   return {
     settings,
@@ -51,6 +61,8 @@ export const useAutoGameflowStore = defineStore('shard:auto-gameflow-renderer', 
     willSearchMatchAt,
     willDodgeAt,
     willDodgeAtLastSecond,
-    activityStartStatus
+    activityStartStatus,
+    tftReadyCheck,
+    tftAcceptConfigured
   }
 })

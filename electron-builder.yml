@@ -14,10 +14,15 @@ files:
   - '!images'
   - '!pictures'
   - '!akari-updater'
+  - '!dist{,/**/*}'
+  - '!scripts{,/**/*}'
+  - '!out/tft-ready-check.exe'
 
 asarUnpack:
   - resources/**
 win:
+  extraResources:
+    - from: out/tft-ready-check.exe
   target:
     - 7z
   executableName: LeagueAkari

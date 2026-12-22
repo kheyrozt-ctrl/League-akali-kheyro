@@ -1,10 +1,11 @@
 <template>
-  <div class="title-bar" :class="{ blurred: aws.focus === 'blurred' }">
+  <div class="title-bar" :class="{ blurred: windowState.focus === 'blurred' }">
     <div class="title-area">
-      <span class="title">League Akari - Mini</span>
+      <span class="title">{{ tft ? t('TftWindow.title') : 'League Akari - Mini' }}</span>
     </div>
     <div class="traffic">
       <div
+        v-if="!tft"
         :title="t('AuxWindowTitleBar.repositionToAlignLeagueClientUx')"
         class="traffic-button align"
         @click="handleRepositionToAlignLeagueClientUx"
@@ -12,10 +13,12 @@
         <NIcon><ArrowBarToLeftIcon /></NIcon>
       </div>
       <div
-        :title="aws.settings.pinned ? t('AuxWindowTitleBar.unpin') : t('AuxWindowTitleBar.pin')"
+        :title="
+          windowState.settings.pinned ? t('AuxWindowTitleBar.unpin') : t('AuxWindowTitleBar.pin')
+        "
         class="traffic-button pin"
-        :class="{ pinned: aws.settings.pinned }"
-        @click="() => handlePin(!aws.settings.pinned)"
+        :class="{ pinned: windowState.settings.pinned }"
+        @click="() => handlePin(!windowState.settings.pinned)"
       >
         <NIcon><PinFilledIcon /></NIcon>
       </div>
@@ -36,29 +39,34 @@
 <script setup lang="ts">
 import { useInstance } from '@renderer-shared/shards'
 import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
-import { useAuxWindowStore } from '@renderer-shared/shards/window-manager/store'
+import { useAuxWindowStore, useTftWindowStore } from '@renderer-shared/shards/window-manager/store'
 import { PinFilled as PinFilledIcon } from '@vicons/carbon'
 import { DividerShort20Regular as DividerShort20RegularIcon } from '@vicons/fluent'
 import { Close as CloseIcon } from '@vicons/ionicons5'
 import { ArrowBarToLeft as ArrowBarToLeftIcon } from '@vicons/tabler'
 import { useTranslation } from 'i18next-vue'
 import { NIcon } from 'naive-ui'
+import { computed } from 'vue'
 
+const { tft } = defineProps<{ tft: boolean }>()
 const { t } = useTranslation()
 
 const wm = useInstance(WindowManagerRenderer)
 const aws = useAuxWindowStore()
+const tws = useTftWindowStore()
+const windowState = computed(() => (tft ? tws : aws))
+const activeWindow = computed(() => (tft ? wm.tftWindow : wm.auxWindow))
 
 const handleClose = () => {
-  return wm.auxWindow.hide()
+  return activeWindow.value.hide()
 }
 
 const handleMinimize = () => {
-  return wm.auxWindow.minimize()
+  return activeWindow.value.minimize()
 }
 
 const handlePin = (b: boolean) => {
-  return wm.auxWindow.setPinned(b)
+  return activeWindow.value.setPinned(b)
 }
 
 const handleRepositionToAlignLeagueClientUx = () => {

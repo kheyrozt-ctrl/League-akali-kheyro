@@ -7,6 +7,7 @@ import { GameClientMain } from '../game-client'
 import { AkariIpcMain } from '../ipc'
 import { KeyboardShortcutsMain } from '../keyboard-shortcuts'
 import { LeagueClientMain } from '../league-client'
+import { LeagueClientUxMain } from '../league-client-ux'
 import { AkariLogger, LoggerFactoryMain } from '../logger-factory'
 import { MobxUtilsMain } from '../mobx-utils'
 import { SelfUpdateMain } from '../self-update'
@@ -18,6 +19,7 @@ import { AkariMainWindow } from './main-window/window'
 import { AkariOngoingGameWindow } from './ongoing-game-window/window'
 import { AkariOpggWindow } from './opgg-window/window'
 import { WindowManagerSettings, WindowManagerState } from './state'
+import { AkariTftWindow } from './tft-window/window'
 
 export interface WindowManagerMainContext {
   namespace: string
@@ -49,6 +51,7 @@ export class WindowManagerMain implements IAkariShardInitDispose {
 
   public readonly mainWindow: AkariMainWindow
   public readonly auxWindow: AkariAuxWindow
+  public readonly tftWindow: AkariTftWindow
   public readonly opggWindow: AkariOpggWindow
   public readonly ongoingGameWindow: AkariOngoingGameWindow
   public readonly cdTimerWindow: AkariCdTimerWindow
@@ -64,7 +67,8 @@ export class WindowManagerMain implements IAkariShardInitDispose {
     private readonly _kbd: KeyboardShortcutsMain,
     private readonly _app: AppCommonMain,
     private readonly _gc: GameClientMain,
-    private readonly _selfUpdate: SelfUpdateMain
+    private readonly _selfUpdate: SelfUpdateMain,
+    leagueClientUx: LeagueClientUxMain
   ) {
     this._log = _loggerFactory.create(WindowManagerMain.id)
     this._setting = _settingFactory.register(
@@ -78,6 +82,7 @@ export class WindowManagerMain implements IAkariShardInitDispose {
     const wContext = this.getContext()
     this.mainWindow = new AkariMainWindow(wContext)
     this.auxWindow = new AkariAuxWindow(wContext)
+    this.tftWindow = new AkariTftWindow(wContext, () => leagueClientUx.state.standaloneTftRunning)
     this.opggWindow = new AkariOpggWindow(wContext)
     this.ongoingGameWindow = new AkariOngoingGameWindow(wContext)
     this.cdTimerWindow = new AkariCdTimerWindow(wContext)
@@ -115,6 +120,7 @@ export class WindowManagerMain implements IAkariShardInitDispose {
 
     this.mainWindow.on('force-close', () => {
       this.auxWindow.close(true)
+      this.tftWindow.close(true)
       this.opggWindow.close(true)
       this.ongoingGameWindow.close(true)
       this.cdTimerWindow.close(true)
@@ -122,6 +128,7 @@ export class WindowManagerMain implements IAkariShardInitDispose {
 
     await this.mainWindow.onInit()
     await this.auxWindow.onInit()
+    await this.tftWindow.onInit()
     await this.opggWindow.onInit()
     await this.ongoingGameWindow.onInit()
     await this.cdTimerWindow.onInit()

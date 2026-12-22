@@ -6,6 +6,11 @@ const router = createRouter({
     {
       path: '/',
       component: () => import('@aux-window/views/Indicator.vue')
+    },
+    {
+      path: '/tft',
+      name: 'tft-lounge',
+      component: () => import('@aux-window/views/TftLounge.vue')
     }
   ]
 })

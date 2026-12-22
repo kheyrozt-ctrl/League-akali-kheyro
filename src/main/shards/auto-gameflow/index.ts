@@ -1,6 +1,7 @@
 import { i18next } from '@main/i18n'
 import { TimeoutTask } from '@main/utils/timer'
 import { IAkariShardInitDispose, Shard } from '@shared/akari-shard'
+import { TFT_MAX_ACCEPT_DELAY_SECONDS } from '@shared/types/tft-ready-check'
 import { ChoiceMaker } from '@shared/utils/choice-maker'
 import { formatError, formatErrorMessage } from '@shared/utils/errors'
 import { randomInt } from '@shared/utils/random'
@@ -8,11 +9,14 @@ import { comparer, computed } from 'mobx'
 
 import { AkariIpcMain } from '../ipc'
 import { LeagueClientMain } from '../league-client'
+import { LeagueClientUxMain } from '../league-client-ux'
 import { AkariLogger, LoggerFactoryMain } from '../logger-factory'
 import { MobxUtilsMain } from '../mobx-utils'
 import { SettingFactoryMain } from '../setting-factory'
 import { SetterSettingService } from '../setting-factory/setter-setting-service'
+import { TrayMain } from '../tray'
 import { AutoGameflowSettings, AutoGameflowState } from './state'
+import { TftReadyCheck } from './tft-ready-check'
 
 /**
  * 自动游戏流程相关功能
@@ -26,6 +30,7 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
 
   private readonly _log: AkariLogger
   private readonly _setting: SetterSettingService
+  private readonly _tft: TftReadyCheck
 
   private _autoAcceptTimerId: NodeJS.Timeout | null = null
   private _autoSearchMatchTimerId: NodeJS.Timeout | null = null
@@ -46,7 +51,9 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
     private readonly _settingFactory: SettingFactoryMain,
     private readonly _lc: LeagueClientMain,
     private readonly _mobx: MobxUtilsMain,
-    private readonly _ipc: AkariIpcMain
+    private readonly _ipc: AkariIpcMain,
+    tray: TrayMain,
+    private readonly _lcux: LeagueClientUxMain
   ) {
     this._log = _loggerFactory.create(AutoGameflowMain.id)
     this.state = new AutoGameflowState(this._lc.data, this.settings)
@@ -55,6 +62,9 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
       {
         autoAcceptDelaySeconds: { default: this.settings.autoAcceptDelaySeconds },
         autoAcceptEnabled: { default: this.settings.autoAcceptEnabled },
+        tftReadyCheckMode: { default: this.settings.tftReadyCheckMode },
+        tftAutoAcceptDelaySeconds: { default: this.settings.tftAutoAcceptDelaySeconds },
+        tftAcceptTemplate: { default: this.settings.tftAcceptTemplate },
         autoHonorEnabled: { default: this.settings.autoHonorEnabled },
         autoHonorStrategy: { default: this.settings.autoHonorStrategy },
         autoMatchmakingDelaySeconds: { default: this.settings.autoMatchmakingDelaySeconds },
@@ -80,9 +90,28 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
       },
       this.settings
     )
+    this._tft = new TftReadyCheck(
+      (view) => this.state.setTftReadyCheck(view),
+      () => this.settings.tftAcceptTemplate,
+      () => this.settings.tftAutoAcceptDelaySeconds,
+      (template) => this._setting.set('tftAcceptTemplate', template),
+      (error) => this._log.warn(`TFT ready check: ${error}`),
+      (visible) => {
+        if (visible) {
+          tray.showBalloon(i18next.t('tft-ready-check.title'), i18next.t('tft-ready-check.body'))
+        } else {
+          tray.removeBalloon()
+        }
+      }
+    )
   }
 
   private _handleIpcCall() {
+    this._ipc.onCall(AutoGameflowMain.id, 'armTftCalibration', () => {
+      this._tft.armCalibration()
+    })
+    this._ipc.onCall(AutoGameflowMain.id, 'acceptTftMatch', () => this._tft.acceptManually())
+    this._ipc.onCall(AutoGameflowMain.id, 'cancelTftAutoAccept', () => this._tft.cancelAutoAccept())
     this._ipc.onCall(AutoGameflowMain.id, 'cancelAutoAccept', () => {
       this.cancelAutoAccept('normal')
     })
@@ -710,6 +739,11 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
   private async _handleState() {
     await this._setting.applyToState()
 
+    this._setting.onChange('tftAutoAcceptDelaySeconds', async (value, { setter }) => {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return
+      await setter(Math.max(0, Math.min(TFT_MAX_ACCEPT_DELAY_SECONDS, value)))
+    })
+
     this._setting.onChange('dodgeAtLastSecondThreshold', async (v, { setter }) => {
       if (v < 0) {
         v = 0
@@ -731,6 +765,8 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
     this._mobx.propSync(AutoGameflowMain.id, 'settings', this.settings, [
       'autoAcceptDelaySeconds',
       'autoAcceptEnabled',
+      'tftReadyCheckMode',
+      'tftAutoAcceptDelaySeconds',
       'autoHonorEnabled',
       'autoHonorStrategy',
       'autoMatchmakingDelaySeconds',
@@ -756,6 +792,8 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
       'willSearchMatchAt',
       'activityStartStatus',
       'willDodgeAt',
+      'tftReadyCheck',
+      'tftAcceptConfigured',
       'willDodgeAtLastSecond'
     ])
   }
@@ -850,6 +888,16 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
     this._handleIpcCall()
     this._handleAutoBallot()
     this._handleAutoAccept()
+    this._mobx.reaction(
+      () => this.settings.tftReadyCheckMode,
+      (mode) => this._tft.setMode(mode === 'auto' || mode === 'notify' ? mode : 'off'),
+      { fireImmediately: true }
+    )
+    this._mobx.reaction(
+      () => this._lcux.state.standaloneTftRunning,
+      (running) => this._tft.setClientRunning(running),
+      { fireImmediately: true }
+    )
     this._handleAutoPlayAgain()
     this._handleAutoReconnect()
     this._handleAutoHandleInvitation()
@@ -860,5 +908,7 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
     this._handlePreEndOfGame()
   }
 
-  async onDispose() {}
+  async onDispose() {
+    this._tft.stop()
+  }
 }

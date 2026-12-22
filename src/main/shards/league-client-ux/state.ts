@@ -15,6 +15,7 @@ export class LeagueClientUxSettings {
 
 export class LeagueClientUxState {
   launchedClients: UxCommandLine[] = []
+  standaloneTftRunning = false
 
   constructor() {
     makeAutoObservable(this, {
@@ -24,5 +25,9 @@ export class LeagueClientUxState {
 
   setLaunchedClients(c: UxCommandLine[]) {
     this.launchedClients = c
+  }
+
+  setStandaloneTftRunning(running: boolean) {
+    this.standaloneTftRunning = running
   }
 }

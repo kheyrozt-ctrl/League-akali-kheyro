@@ -33,11 +33,13 @@ import { useInstance } from '@renderer-shared/shards'
 import { AppCommonRenderer } from '@renderer-shared/shards/app-common'
 import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
 import { SetupInAppScope } from '@renderer-shared/shards/setup-in-app-scope/comp'
+import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import { greeting } from '@renderer-shared/utils/greeting'
 import { useTranslation } from 'i18next-vue'
 import { useMessage, useNotification } from 'naive-ui'
 import { provide, ref } from 'vue'
 import { h } from 'vue'
+import { useRouter } from 'vue-router'
 
 import SettingsModal from './components/settings-modal/SettingsModal.vue'
 import MainWindowTitleBar from './components/title-bar/MainWindowTitleBar.vue'
@@ -68,6 +70,13 @@ const notification = useNotification()
 
 const isShowingSettingModal = ref(false)
 const settingModelTab = ref('basic')
+
+const router = useRouter()
+const wm = useInstance(WindowManagerRenderer)
+wm.tftWindow.onOpenMatchmakingSettings(() => {
+  isShowingSettingModal.value = false
+  void router.push({ name: 'automation', params: { section: 'auto-gameflow' } })
+})
 
 app.onSecondInstance(() => {
   notification.info({

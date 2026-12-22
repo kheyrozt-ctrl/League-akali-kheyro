@@ -1,3 +1,4 @@
+import { TftReadyCheckMode, TftReadyCheckView } from '@shared/types/tft-ready-check'
 import { makeAutoObservable, observable } from 'mobx'
 
 import { LeagueClientData } from '../league-client/lc-state'
@@ -19,6 +20,9 @@ export class AutoGameflowSettings {
 
   autoAcceptEnabled: boolean = false
   autoAcceptDelaySeconds: number = 0
+  tftReadyCheckMode: TftReadyCheckMode = 'off'
+  tftAutoAcceptDelaySeconds = 2
+  tftAcceptTemplate = ''
 
   autoReconnectEnabled: boolean = false
 
@@ -115,6 +119,21 @@ export class AutoGameflowSettings {
 }
 
 export class AutoGameflowState {
+  tftReadyCheck: TftReadyCheckView = {
+    status: 'waitingForClient',
+    expiresAt: null,
+    autoAcceptAt: null,
+    canAccept: false
+  }
+
+  get tftAcceptConfigured() {
+    return !!this.settings.tftAcceptTemplate
+  }
+
+  setTftReadyCheck(view: TftReadyCheckView) {
+    this.tftReadyCheck = view
+  }
+
   /**
    * 即将进行自动接受操作
    * @deprecated 将使用 willAcceptAt 的值来判断是否进行自动接受操作
@@ -229,6 +248,6 @@ export class AutoGameflowState {
     private readonly _lcData: LeagueClientData,
     private readonly settings: AutoGameflowSettings
   ) {
-    makeAutoObservable(this)
+    makeAutoObservable(this, { tftReadyCheck: observable.struct })
   }
 }

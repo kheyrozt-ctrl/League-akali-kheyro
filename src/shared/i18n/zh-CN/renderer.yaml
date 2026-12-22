@@ -657,6 +657,37 @@ Automation:
   autoChampConfig: 自动英雄配置
 
 AutoGameflow:
+  tft:
+    title: 云顶之弈独立客户端
+    mode: 匹配确认
+    description: 手动开始排队。匹配成功后可由 Windows 提醒，或由小助手确认。
+    off: 关闭
+    notify: 仅提醒
+    auto: 自动接受
+    delaySeconds: 自动接受延迟（秒）
+    calibration: 校准接受按钮
+    instructions: 点击校准并在两分钟内排队。找到对局时，把鼠标放在「接受」文字中央，按 Ctrl+Alt+F8，再手动接受本局。云顶窗口可被遮挡，最小化时请还原窗口。更改窗口大小、缩放或语言后请重新校准。
+    calibrate: 开始校准
+    recalibrate: 重新校准
+    cancelCalibration: 取消校准
+    status:
+      off: 已关闭
+      waitingForClient: 等待新版云顶客户端生成日志
+      waiting: 等待匹配
+      searching: 正在匹配
+      found: 已找到对局，请在云顶客户端确认
+      accepting: 正在核对接受按钮
+      buttonUnavailable: 未识别到接受按钮，请在云顶客户端确认
+      cancelled: 已取消本次自动接受
+      needsCalibration: 请先校准接受按钮，本局请手动确认
+      calibrationArmed: 等待校准，弹窗出现时按 Ctrl+Alt+F8
+      calibrationFailed: 校准未完成，请重试并把鼠标放在「接受」文字中央
+      calibrated: 已保存校准，本局请手动接受
+      shortcutUnavailable: Ctrl+Alt+F8 已被占用，请释放后重试
+      clickSent: 已向云顶窗口发送接受操作，等待客户端确认
+      accepted: 云顶客户端已确认接受
+      expired: 本次匹配确认已超时
+      error: 无法监控云顶匹配，请查看小助手日志
   title: 游戏流
   secondsPlaceholder: 秒
 
@@ -854,6 +885,18 @@ SideBarFixed:
   respawnTimer:
     timeLeft: 距离重生还有 {{seconds}} s
 
+TftWindow:
+  title: League Akari · 云顶浮窗
+  show: 打开云顶浮窗
+  confirmWithin: 还可在 {{seconds}} 秒内确认
+  enabled: 云顶浮窗
+  enabledDescription: 独立云顶客户端启动时显示浮窗。
+StandaloneTftClient:
+  running: 云顶之弈独立客户端已运行
+  'off': 云顶匹配确认已关闭
+  notify: 云顶匹配提醒已开启
+  auto: 云顶自动接受已开启
+  settings: 云顶匹配设置
 ClientConnection:
   noClientGroup: 无可用客户端
   noClient: 当前无可用客户端，请启动游戏

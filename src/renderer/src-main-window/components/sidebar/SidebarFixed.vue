@@ -49,7 +49,10 @@
               processing
               :show="!lcs.isInConnectionLoop && otherClients.length > 0"
             >
-              <NIcon class="menu-item-icon"><PlugDisconnected20FilledIcon /></NIcon>
+              <NIcon class="menu-item-icon">
+                <Games24FilledIcon v-if="lcuxs.standaloneTftRunning" />
+                <PlugDisconnected20FilledIcon v-else />
+              </NIcon>
             </NBadge>
           </div>
         </div>
@@ -80,6 +83,7 @@ import { profileIconUri } from '@renderer-shared/shards/league-client/utils'
 import { useRespawnTimerStore } from '@renderer-shared/shards/respawn-timer/store'
 import { SummonerInfo } from '@shared/types/league-client/summoner'
 import {
+  Games24Filled as Games24FilledIcon,
   PlugDisconnected20Filled as PlugDisconnected20FilledIcon,
   Settings28Filled as Settings28FilledIcon
 } from '@vicons/fluent'

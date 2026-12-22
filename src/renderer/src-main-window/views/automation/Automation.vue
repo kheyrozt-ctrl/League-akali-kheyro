@@ -93,7 +93,9 @@ const route = useRoute()
 const router = useRouter()
 
 onActivated(() => {
-  router.replace({ name: 'automation', params: { section: currentTab.value } })
+  if (route.name === 'automation' && !route.params.section) {
+    router.replace({ name: 'automation', params: { section: currentTab.value } })
+  }
 })
 
 watch(

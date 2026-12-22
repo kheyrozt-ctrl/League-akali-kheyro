@@ -65,6 +65,11 @@ export const useAuxWindowStore = defineStore('shard:window-manager-renderer/aux-
   }
 })
 
+export const useTftWindowStore = defineStore('shard:window-manager-renderer/tft-window', () => {
+  const settings = shallowReactive({ enabled: true, opacity: 1, pinned: true })
+  return { settings, ...useBasicWindowStates() }
+})
+
 export const useOpggWindowStore = defineStore('shard:window-manager-renderer/opgg-window', () => {
   const settings = shallowReactive({
     enabled: true,

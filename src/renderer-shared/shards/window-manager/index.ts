@@ -11,12 +11,14 @@ import {
   useMainWindowStore,
   useOngoingGameWindowStore,
   useOpggWindowStore,
+  useTftWindowStore,
   useWindowManagerStore
 } from './store'
 
 const MAIN_SHARD_NAMESPACE = 'window-manager-main'
 const MAIN_SHARD_NAMESPACE_MAIN_WINDOW = 'window-manager-main/main-window'
 const MAIN_SHARD_NAMESPACE_AUX_WINDOW = 'window-manager-main/aux-window'
+const MAIN_SHARD_NAMESPACE_TFT_WINDOW = 'window-manager-main/tft-window'
 const MAIN_SHARD_NAMESPACE_OPGG_WINDOW = 'window-manager-main/opgg-window'
 const MAIN_SHARD_NAMESPACE_ONGOING_GAME_WINDOW = 'window-manager-main/ongoing-game-window'
 const MAIN_SHARD_NAMESPACE_CD_TIMER_WINDOW = 'window-manager-main/cd-timer-window'
@@ -83,6 +85,36 @@ class AkariAuxWindow extends BaseAkariWindowRenderer<
       MAIN_SHARD_NAMESPACE_AUX_WINDOW,
       'repositionToAlignLeagueClientUx',
       'top-right'
+    )
+  }
+}
+
+class AkariTftWindow extends BaseAkariWindowRenderer<
+  ReturnType<typeof useTftWindowStore>,
+  ReturnType<typeof useTftWindowStore>['settings']
+> {
+  constructor(context: WindowManagerRendererContext) {
+    super(
+      context,
+      MAIN_SHARD_NAMESPACE_TFT_WINDOW,
+      useTftWindowStore,
+      () => useTftWindowStore().settings
+    )
+  }
+
+  setEnabled(value: boolean) {
+    return this._context.setting.set(MAIN_SHARD_NAMESPACE_TFT_WINDOW, 'enabled', value)
+  }
+
+  openMatchmakingSettings() {
+    return this._context.ipc.call(MAIN_SHARD_NAMESPACE_TFT_WINDOW, 'openMatchmakingSettings')
+  }
+
+  onOpenMatchmakingSettings(callback: () => void) {
+    return this._context.ipc.onEventVue(
+      MAIN_SHARD_NAMESPACE_TFT_WINDOW,
+      'open-matchmaking-settings',
+      callback
     )
   }
 }
@@ -200,6 +232,7 @@ export class WindowManagerRenderer implements IAkariShardInitDispose {
 
   public mainWindow: AkariMainWindow
   public auxWindow: AkariAuxWindow
+  public tftWindow: AkariTftWindow
   public opggWindow: AkariOpggWindow
   public ongoingGameWindow: AkariOngoingGameWindow
   public cdTimerWindow: AkariCdTimerWindow
@@ -218,6 +251,7 @@ export class WindowManagerRenderer implements IAkariShardInitDispose {
 
     this.mainWindow = new AkariMainWindow(this.context)
     this.auxWindow = new AkariAuxWindow(this.context)
+    this.tftWindow = new AkariTftWindow(this.context)
     this.opggWindow = new AkariOpggWindow(this.context)
     this.ongoingGameWindow = new AkariOngoingGameWindow(this.context)
     this.cdTimerWindow = new AkariCdTimerWindow(this.context)
@@ -230,6 +264,7 @@ export class WindowManagerRenderer implements IAkariShardInitDispose {
 
     await this.mainWindow.onInit()
     await this.auxWindow.onInit()
+    await this.tftWindow.onInit()
     await this.opggWindow.onInit()
     await this.ongoingGameWindow.onInit()
     await this.cdTimerWindow.onInit()

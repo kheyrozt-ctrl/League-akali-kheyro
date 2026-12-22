@@ -1,3 +1,4 @@
+import { tools } from '@leagueakari/league-akari-addons'
 import { queryUxCommandLine, queryUxCommandLineNative } from '@main/utils/ux-cmd'
 import elevateExecutablePath from '@resources/elevate.exe?asset&asarUnpack'
 import wmiRebuildScriptPath from '@resources/rebuild_WMI.bat?asset&asarUnpack'
@@ -23,6 +24,7 @@ export class LeagueClientUxMain implements IAkariShardInitDispose {
   static id = 'league-client-ux-main'
 
   static UX_PROCESS_NAME = 'LeagueClientUx.exe'
+  static STANDALONE_TFT_PROCESS_NAME = 'TFTClient-Win64-Shipping.exe'
   static CLIENT_CMD_DEFAULT_POLL_INTERVAL = 2000
   static CLIENT_CMD_LONG_POLL_INTERVAL = 8000
 
@@ -56,7 +58,10 @@ export class LeagueClientUxMain implements IAkariShardInitDispose {
 
     await this._setting.applyToState()
     this._mobx.propSync(LeagueClientUxMain.id, 'settings', this.settings, ['useWmic'])
-    this._mobx.propSync(LeagueClientUxMain.id, 'state', this.state, ['launchedClients'])
+    this._mobx.propSync(LeagueClientUxMain.id, 'state', this.state, [
+      'launchedClients',
+      'standaloneTftRunning'
+    ])
 
     this._ipc.onCall(LeagueClientUxMain.id, 'rebuildWmi', () => this._rebuildWmi())
   }
@@ -93,6 +98,9 @@ export class LeagueClientUxMain implements IAkariShardInitDispose {
    */
   async update() {
     try {
+      this.state.setStandaloneTftRunning(
+        tools.getPidsByName(LeagueClientUxMain.STANDALONE_TFT_PROCESS_NAME).length > 0
+      )
       this.state.setLaunchedClients(await this._queryUxCommandLine())
 
       if (this._pollTimerId) {

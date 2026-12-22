@@ -1,6 +1,7 @@
 tray:
   quit: 退出
   auxWindow: 小窗口
+  tftWindow: 云顶浮窗
   opggWindow: OP.GG 窗口
   dev:
     toggleMainWindowDevtools: Toggle DevTools - 主窗口
@@ -24,6 +25,10 @@ auto-gameflow-main:
   auto-matchmaking-canceled-wait-for-penalty: 自动匹配已取消，等待秒退计时器
   auto-matchmaking-in: 将在 {{seconds}} 秒后自动匹配
   skip-leader: '[League Akari] 尝试将房主转让'
+
+tft-ready-check:
+  title: 云顶之弈匹配成功
+  body: 请在云顶客户端接受对局。
 
 auto-select-main:
   error-pick: 尝试自动选择英雄时失败，目标英雄 {{champion}}：{{reason}}

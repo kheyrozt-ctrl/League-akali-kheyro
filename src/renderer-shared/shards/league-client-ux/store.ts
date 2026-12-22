@@ -9,9 +9,11 @@ export const useLeagueClientUxStore = defineStore('shard:league-client-ux-render
   })
 
   const launchedClients = shallowRef<UxCommandLine[]>([])
+  const standaloneTftRunning = shallowRef(false)
 
   return {
     settings,
-    launchedClients
+    launchedClients,
+    standaloneTftRunning
   }
 })

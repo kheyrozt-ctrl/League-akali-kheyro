@@ -1,4 +1,5 @@
 tray:
+  tftWindow: TFT mini window
   quit: Quit
   auxWindow: Aux Window
   opggWindow: OP.GG Window
@@ -24,6 +25,10 @@ auto-gameflow-main:
   auto-matchmaking-canceled-wait-for-penalty: Auto matchmaking canceled, waiting for penalty timer
   auto-matchmaking-in: Auto matchmaking in {{seconds}} seconds
   skip-leader: Attempting to skip becoming the leader
+
+tft-ready-check:
+  title: Teamfight Tactics match found
+  body: Accept the match in the TFT client.
 
 auto-select-main:
   error-pick: 'Failed to auto select champion, target champion {{champion}}: {{reason}}'

@@ -15,7 +15,8 @@
       <div class="centered">
         <LeagueAkariSpan bold class="akari-text" />
         <template v-if="lcs.connectionState !== 'connected'">
-          <span class="disconnected">{{ t('MatchHistoryTabs.disconnected') }}</span>
+          <StandaloneTftClient v-if="lcuxs.standaloneTftRunning" />
+          <span v-else class="disconnected">{{ t('MatchHistoryTabs.disconnected') }}</span>
           <EasyToLaunch />
         </template>
         <template v-if="lcs.login.loginQueueState">
@@ -55,6 +56,7 @@ import LeagueAkariSpan from '@renderer-shared/components/LeagueAkariSpan.vue'
 import StreamerModeMaskedText from '@renderer-shared/components/StreamerModeMaskedText.vue'
 import { useKeyboardCombo } from '@renderer-shared/compositions/useKeyboardCombo'
 import { useInstance } from '@renderer-shared/shards'
+import { useLeagueClientUxStore } from '@renderer-shared/shards/league-client-ux/store'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
 import { profileIconUri } from '@renderer-shared/shards/league-client/utils'
 import { LoggerRenderer } from '@renderer-shared/shards/logger'
@@ -65,6 +67,7 @@ import { useMessage } from 'naive-ui'
 import { computed, onActivated, onDeactivated, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import StandaloneTftClient from '@main-window/components/StandaloneTftClient.vue'
 import { MatchHistoryTabsRenderer } from '@main-window/shards/match-history-tabs'
 import { useMatchHistoryTabsStore } from '@main-window/shards/match-history-tabs/store'
 
@@ -73,6 +76,7 @@ import MatchHistoryTab from './MatchHistoryTab.vue'
 const { t } = useTranslation()
 
 const lcs = useLeagueClientStore()
+const lcuxs = useLeagueClientUxStore()
 
 const route = useRoute()
 const router = useRouter()

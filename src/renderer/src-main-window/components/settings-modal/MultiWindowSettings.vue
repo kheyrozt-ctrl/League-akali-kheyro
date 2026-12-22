@@ -81,6 +81,22 @@
     </NCard>
     <NCard size="small" style="margin-top: 8px">
       <template #header>
+        <span class="card-header-title">{{ t('TftWindow.enabled') }}</span>
+      </template>
+      <ControlItem
+        :label="t('TftWindow.enabled')"
+        :label-description="t('TftWindow.enabledDescription')"
+        :label-width="400"
+      >
+        <NSwitch
+          size="small"
+          :value="tws.settings.enabled"
+          @update:value="(value) => wm.tftWindow.setEnabled(value)"
+        />
+      </ControlItem>
+    </NCard>
+    <NCard size="small" style="margin-top: 8px">
+      <template #header>
         <span class="card-header-title">{{ t('MultiWindowSettings.opggWindow.title') }}</span>
       </template>
       <ControlItem
@@ -300,7 +316,8 @@ import {
   useAuxWindowStore,
   useCdTimerWindowStore,
   useOngoingGameWindowStore,
-  useOpggWindowStore
+  useOpggWindowStore,
+  useTftWindowStore
 } from '@renderer-shared/shards/window-manager/store'
 import { Window24Filled as Window24FilledIcon } from '@vicons/fluent'
 import { useTranslation } from 'i18next-vue'
@@ -312,6 +329,7 @@ const { t } = useTranslation()
 
 const as = useAppCommonStore()
 const aws = useAuxWindowStore()
+const tws = useTftWindowStore()
 const ows = useOpggWindowStore()
 const ogws = useOngoingGameWindowStore()
 const ctws = useCdTimerWindowStore()

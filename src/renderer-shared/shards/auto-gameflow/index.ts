@@ -1,4 +1,5 @@
 import { Dep, IAkariShardInitDispose, Shard } from '@shared/akari-shard'
+import { TftReadyCheckMode } from '@shared/types/tft-ready-check'
 
 import { AkariIpcRenderer } from '../ipc'
 import { PiniaMobxUtilsRenderer } from '../pinia-mobx-utils'
@@ -47,6 +48,26 @@ export class AutoGameflowRenderer implements IAkariShardInitDispose {
 
   setAutoAcceptDelaySeconds(seconds: number) {
     return this._setting.set(MAIN_SHARD_NAMESPACE, 'autoAcceptDelaySeconds', seconds)
+  }
+
+  setTftReadyCheckMode(mode: TftReadyCheckMode) {
+    return this._setting.set(MAIN_SHARD_NAMESPACE, 'tftReadyCheckMode', mode)
+  }
+
+  setTftAutoAcceptDelaySeconds(seconds: number) {
+    return this._setting.set(MAIN_SHARD_NAMESPACE, 'tftAutoAcceptDelaySeconds', seconds)
+  }
+
+  acceptTftMatch() {
+    return this._ipc.call(MAIN_SHARD_NAMESPACE, 'acceptTftMatch')
+  }
+
+  cancelTftAutoAccept() {
+    return this._ipc.call(MAIN_SHARD_NAMESPACE, 'cancelTftAutoAccept')
+  }
+
+  armTftCalibration() {
+    return this._ipc.call(MAIN_SHARD_NAMESPACE, 'armTftCalibration')
   }
 
   setAutoReconnectEnabled(enabled: boolean) {

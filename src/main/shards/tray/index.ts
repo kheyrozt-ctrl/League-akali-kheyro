@@ -18,6 +18,7 @@ export class TrayMain implements IAkariShardInitDispose {
   private _tray: Tray | null = null
   private _mainWindowDevTrayItem: MenuItem
   private _auxWindowTrayItem: MenuItem
+  private _tftWindowTrayItem: MenuItem
   private _auxWindowDevTrayItem: MenuItem
   private _opggWindowTrayItem: MenuItem
   private _opggWindowDevTrayItem: MenuItem
@@ -33,6 +34,16 @@ export class TrayMain implements IAkariShardInitDispose {
     private readonly _app: AppCommonMain
   ) {}
 
+  showBalloon(title: string, content: string) {
+    if (this._tray && !this._tray.isDestroyed()) {
+      this._tray.displayBalloon({ title, content, iconType: 'info', respectQuietTime: true })
+    }
+  }
+
+  removeBalloon() {
+    if (this._tray && !this._tray.isDestroyed()) this._tray.removeBalloon()
+  }
+
   private _buildTray() {
     this._tray = new Tray(icon)
 
@@ -40,6 +51,12 @@ export class TrayMain implements IAkariShardInitDispose {
       label: i18next.t('tray.auxWindow'),
       type: 'normal',
       click: () => this._wm.auxWindow.showOrRestore()
+    })
+
+    this._tftWindowTrayItem = new MenuItem({
+      label: i18next.t('tray.tftWindow'),
+      enabled: this._wm.tftWindow.state.ready,
+      click: () => this._wm.tftWindow.showOrRestore()
     })
 
     this._auxWindowDevTrayItem = new MenuItem({
@@ -85,6 +102,7 @@ export class TrayMain implements IAkariShardInitDispose {
       click: () => {
         this._wm.mainWindow.repositionWindowIfInvisible()
         this._wm.auxWindow.repositionWindowIfInvisible()
+        this._wm.tftWindow.repositionWindowIfInvisible()
         this._wm.opggWindow.repositionWindowIfInvisible()
         this._wm.ongoingGameWindow.repositionWindowIfInvisible()
         this._wm.cdTimerWindow.repositionWindowIfInvisible()
@@ -125,6 +143,7 @@ export class TrayMain implements IAkariShardInitDispose {
         type: 'separator'
       },
       this._auxWindowTrayItem,
+      this._tftWindowTrayItem,
       this._opggWindowTrayItem,
       this._quitTrayItem
     ])
@@ -136,6 +155,14 @@ export class TrayMain implements IAkariShardInitDispose {
 
   async onInit() {
     this._buildTray()
+
+    this._mobx.reaction(
+      () => this._wm.tftWindow.state.ready,
+      (ready) => {
+        this._tftWindowTrayItem.enabled = ready
+      },
+      { fireImmediately: true }
+    )
 
     this._mobx.reaction(
       () => [this._wm.auxWindow.settings.enabled, this._wm.auxWindow.state.ready],

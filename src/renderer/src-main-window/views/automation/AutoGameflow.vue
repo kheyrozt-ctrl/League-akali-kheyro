@@ -2,6 +2,62 @@
   <div class="single-root">
     <NScrollbar class="outer-wrapper" ref="el">
       <div class="inner-wrapper">
+        <NCard class="tool" size="small">
+          <template #header>
+            <span class="card-header-title">{{ t('AutoGameflow.tft.title') }}</span>
+          </template>
+          <ControlItem
+            :label="t('AutoGameflow.tft.mode')"
+            :label-description="t('AutoGameflow.tft.description')"
+            :label-width="260"
+          >
+            <TftReadyCheckMode />
+          </ControlItem>
+          <ControlItem
+            v-if="store.settings.tftReadyCheckMode === 'auto'"
+            class="control-item-margin"
+            :label="t('AutoGameflow.tft.delaySeconds')"
+            :label-width="260"
+          >
+            <NInputNumber
+              style="width: 100px"
+              :value="store.settings.tftAutoAcceptDelaySeconds"
+              @update:value="(value) => shard.setTftAutoAcceptDelaySeconds(value ?? 0)"
+              :min="0"
+              :max="TFT_MAX_ACCEPT_DELAY_SECONDS"
+              :step="0.5"
+              size="small"
+            />
+          </ControlItem>
+          <ControlItem
+            class="control-item-margin"
+            :label="t('AutoGameflow.tft.calibration')"
+            :label-description="t('AutoGameflow.tft.instructions')"
+            :label-width="260"
+          >
+            <NButton
+              size="small"
+              :disabled="!lcuxs.standaloneTftRunning"
+              @click="shard.armTftCalibration()"
+            >
+              {{
+                t(
+                  store.tftReadyCheck.status === 'calibrationArmed'
+                    ? 'AutoGameflow.tft.cancelCalibration'
+                    : store.tftAcceptConfigured
+                      ? 'AutoGameflow.tft.recalibrate'
+                      : 'AutoGameflow.tft.calibrate'
+                )
+              }}
+            </NButton>
+          </ControlItem>
+          <div v-if="lcuxs.standaloneTftRunning" class="control-item-margin" role="status">
+            {{ t(`AutoGameflow.tft.status.${store.tftReadyCheck.status}`) }}
+            <NButton v-if="tws.ready" size="tiny" secondary @click="wm.tftWindow.show()">
+              {{ t('TftWindow.show') }}
+            </NButton>
+          </div>
+        </NCard>
         <NCard size="small">
           <template #header>
             <span class="card-header-title">{{ t('AutoGameflow.title') }}</span>
@@ -286,9 +342,14 @@
 
 <script setup lang="ts">
 import ControlItem from '@renderer-shared/components/ControlItem.vue'
+import TftReadyCheckMode from '@renderer-shared/components/TftReadyCheckMode.vue'
 import { useInstance } from '@renderer-shared/shards'
 import { AutoGameflowRenderer } from '@renderer-shared/shards/auto-gameflow'
 import { useAutoGameflowStore } from '@renderer-shared/shards/auto-gameflow/store'
+import { useLeagueClientUxStore } from '@renderer-shared/shards/league-client-ux/store'
+import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
+import { useTftWindowStore } from '@renderer-shared/shards/window-manager/store'
+import { TFT_MAX_ACCEPT_DELAY_SECONDS } from '@shared/types/tft-ready-check'
 import { useTranslation } from 'i18next-vue'
 import {
   NButton,
@@ -305,6 +366,9 @@ import { computed } from 'vue'
 
 const store = useAutoGameflowStore()
 const shard = useInstance(AutoGameflowRenderer)
+const lcuxs = useLeagueClientUxStore()
+const tws = useTftWindowStore()
+const wm = useInstance(WindowManagerRenderer)
 
 const invitationStrategiesPopselectArray = computed(() => {
   return Object.keys(store.settings.invitationHandlingStrategies)

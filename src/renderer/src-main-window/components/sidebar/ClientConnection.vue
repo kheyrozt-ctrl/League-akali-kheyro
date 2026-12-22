@@ -116,7 +116,10 @@
         </div>
       </NScrollbar>
     </div>
-    <div class="client-group" v-if="!lcs.auth && otherClients.length === 0">
+    <div v-if="lcuxs.standaloneTftRunning" class="client-group">
+      <StandaloneTftClient />
+    </div>
+    <div v-else-if="!lcs.auth && otherClients.length === 0" class="client-group">
       <div class="group-name">{{ $t('ClientConnection.noClientGroup') }}</div>
       <div class="no-client">{{ $t('ClientConnection.noClient') }}</div>
     </div>
@@ -146,6 +149,8 @@ import { useIntervalFn } from '@vueuse/core'
 import { useTranslation } from 'i18next-vue'
 import { NButton, NDropdown, NEllipsis, NIcon, NScrollbar, NSpin } from 'naive-ui'
 import { computed, h, ref, watch } from 'vue'
+
+import StandaloneTftClient from '../StandaloneTftClient.vue'
 
 const { t } = useTranslation()
 

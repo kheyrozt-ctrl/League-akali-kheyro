@@ -1,7 +1,7 @@
 <template>
   <div id="aux-window-frame">
     <SetupInAppScope />
-    <AuxWindowTitleBar />
+    <AuxWindowTitleBar :tft="route.name === 'tft-lounge'" />
     <div class="content">
       <RouterView v-slot="{ Component }">
         <KeepAlive>
@@ -14,8 +14,11 @@
 
 <script setup lang="ts">
 import { SetupInAppScope } from '@renderer-shared/shards/setup-in-app-scope/comp'
+import { useRoute } from 'vue-router'
 
 import AuxWindowTitleBar from './components/AuxWindowTitleBar.vue'
+
+const route = useRoute()
 </script>
 
 <style lang="less">

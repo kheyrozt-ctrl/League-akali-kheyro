@@ -1,3 +1,25 @@
+# v1.3.13 (2026-12-22)
+
+- Added a standalone TFT mini window that opens when the TFT client starts. It shows matchmaking and ready-check status, confirmation countdown, and the same reminder and auto-accept settings as the main window.
+- A calibrated button can be triggered from the mini window. Auto-accept waits two seconds by default, with a configurable delay and cancellation for the current match.
+- Integrated window pinning, positioning, tray access, and a multi-window setting for TFT.
+
+# v1.3.12 (2026-12-22)
+
+- The home screen and client picker recognize the standalone TFT client and link to its matchmaking settings.
+
+# v1.3.11 (2026-12-22)
+
+- Added Windows Graphics Capture as a fallback for verifying the calibrated TFT Accept button when another window covers it.
+
+# v1.3.10 (2026-12-22)
+
+- Standalone TFT auto-accept sends input directly to the TFT window while the calibrated button is visible, without moving the system cursor or raising the window.
+
+# v1.3.9 (2026-12-22)
+
+- Added match-found notifications and opt-in auto-accept for the standalone Windows Teamfight Tactics client. Auto-accept uses a calibrated Accept button while the TFT window is in the foreground.
+
 # v1.3.8 (2026-12-09)
 
 ## Fork changes (2026-11-21)
