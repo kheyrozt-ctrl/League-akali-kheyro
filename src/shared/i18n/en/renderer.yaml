@@ -663,8 +663,8 @@ AutoGameflow:
     notify: Notify only
     auto: Auto-accept
     delaySeconds: Auto-accept delay (seconds)
-    calibration: Accept button calibration
-    instructions: Start calibration and queue within two minutes. When a match is found, hover over the center of the Accept text and press Ctrl+Alt+F8, then accept that match manually. TFT can be covered by another window. Restore it if minimized. Recalibrate after changing window size, scaling, or language.
+    calibration: Manual calibration (optional)
+    instructions: Auto-accept looks for the Accept label. If detection fails, start optional calibration. Within 10 minutes, hover over the Accept text on the ready check and press Ctrl+Alt+F8. Auto-accept will try to accept that match.
     calibrate: Start calibration
     recalibrate: Recalibrate
     cancelCalibration: Cancel calibration
@@ -675,14 +675,14 @@ AutoGameflow:
       searching: Searching for a match
       found: Match found. Accept in the TFT client.
       accepting: Checking the Accept button
-      buttonUnavailable: Accept button could not be located. Accept in the TFT client.
+      buttonUnavailable: Accept manually in TFT. If detection failed, try optional calibration.
       cancelled: Auto-accept was cancelled for this match
-      needsCalibration: Calibrate the Accept button first. Accept this match manually.
-      calibrationArmed: Calibration armed. Press Ctrl+Alt+F8 when the prompt appears.
+      calibrationArmed: Hover over the Accept text and press Ctrl+Alt+F8 when the prompt appears. Auto-accept will try to accept this match.
       calibrationFailed: Calibration did not complete. Try again with the pointer centered on the Accept text.
-      calibrated: Calibration saved. Accept this match manually.
+      calibrated: Calibration saved.
       shortcutUnavailable: Ctrl+Alt+F8 is in use. Release it and try again.
       clickSent: Sent Accept to the TFT window. Waiting for the client to confirm.
+      confirmationMissing: TFT has not confirmed acceptance. Accept in the TFT client.
       accepted: The TFT client confirmed acceptance.
       expired: This ready check expired.
       error: Could not monitor TFT matchmaking. See the Akari log.

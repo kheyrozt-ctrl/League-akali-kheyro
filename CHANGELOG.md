@@ -1,3 +1,9 @@
+# v1.3.14 (2026-12-29)
+
+- Standalone TFT can now locate the Accept label with local Windows text recognition without a saved calibration. The helper verifies the button again before sending input.
+- Manual calibration is optional and stays armed for ten minutes. In auto-accept mode, successful calibration also schedules the current ready check.
+- Added fallback window capture for blank fullscreen samples and reminders when the client has not confirmed acceptance.
+
 # v1.3.13 (2026-12-22)
 
 - Added a standalone TFT mini window that opens when the TFT client starts. It shows matchmaking and ready-check status, confirmation countdown, and the same reminder and auto-accept settings as the main window.

@@ -29,8 +29,16 @@ internal static class TftReadyCheck
         {
             if (args[0] == "capture")
                 Capture(deadline);
-            else if (args[0] == "accept" && args.Length == 3)
-                Accept(deadline, args[2]);
+            else if (args[0] == "accept")
+            {
+                string result = args.Length == 3 ? Accept(deadline, args[2]) : "no-template";
+                // Only fall back when the calibrated path stopped before dispatching input.
+                if (result == "no-template" || result == "invalid-calibration" ||
+                    result == "window-unavailable" || result == "button-mismatch" ||
+                    result == "capture-mismatch")
+                    result = LocateAndAccept(deadline);
+                Console.WriteLine(result);
+            }
         }
         catch (ArgumentException) { }
         catch (ExternalException) { }
@@ -57,7 +65,19 @@ internal static class TftReadyCheck
             !GetCursorPos(out cursor) || !IsSampleVisible(target, client, origin, cursor))
             return;
 
-        byte[] sample = ReadSample(cursor);
+        byte[] sample = TryReadSample(cursor);
+        if (sample == null || Contrast(sample) < 12)
+        {
+            // Some fullscreen renderers return a blank desktop copy. Read the same TFT region.
+            Rectangle bounds = new Rectangle(origin.X, origin.Y, client.Right, client.Bottom);
+            if (!TftWindowCapture.MatchesButton(target, bounds, SampleBounds(cursor),
+                delegate(byte[] pixels)
+                {
+                    if (Contrast(pixels) < 12) return false;
+                    sample = pixels;
+                    return true;
+                }, deadline)) return;
+        }
         if (IsFresh(deadline) && GetForegroundWindow() == target &&
             AtOriginalPosition(target, client, origin) &&
             IsSampleVisible(target, client, origin, cursor) && Contrast(sample) >= 12)
@@ -67,58 +87,106 @@ internal static class TftReadyCheck
         }
     }
 
-    private static void Accept(long deadline, string template)
+    private static string LocateAndAccept(long deadline)
+    {
+        uint processId;
+        IntPtr target = FindVisibleTftWindow(0, 0, out processId);
+        Rect client;
+        Point origin = new Point();
+        if (target == IntPtr.Zero || !GetClientRect(target, out client) ||
+            !ClientToScreen(target, ref origin)) return "window-unavailable";
+
+        Rectangle bounds = new Rectangle(origin.X, origin.Y, client.Right, client.Bottom);
+        Rectangle area = new Rectangle(origin.X + client.Right / 5, origin.Y + client.Bottom / 4,
+            client.Right * 3 / 5, client.Bottom * 5 / 8);
+        System.Drawing.Point center = System.Drawing.Point.Empty;
+        byte[] expected = new byte[SampleSize];
+        string recognition = "capture-unavailable";
+        if (!TftWindowCapture.MatchesButton(target, bounds, area, delegate(byte[] pixels)
+        {
+            recognition = TftAcceptText.Locate(pixels, area.Width, area.Height, deadline, out center);
+            if (recognition != "found") return true;
+            // Verify against the exact frame that contained the label, even if the prompt closes.
+            int left = center.X - SampleWidth / 2, top = center.Y - SampleHeight / 2;
+            if (left < 0 || top < 0 || left + SampleWidth > area.Width || top + SampleHeight > area.Height)
+            {
+                recognition = "invalid-button";
+                return true;
+            }
+            for (int y = 0; y < SampleHeight; y++)
+                Array.Copy(pixels, (top + y) * area.Width + left, expected, y * SampleWidth, SampleWidth);
+            if (Contrast(expected) < 12) recognition = "button-mismatch";
+            return true;
+        }, deadline) || recognition != "found") return recognition;
+
+        if (!IsFresh(deadline) || WindowProcessId(target) != processId ||
+            !AtOriginalPosition(target, client, origin)) return "window-unavailable";
+        Point button = new Point { X = area.X + center.X, Y = area.Y + center.Y };
+        return VerifyAndAccept(target, processId, client, origin, button, expected, deadline);
+    }
+
+    private static string Accept(long deadline, string template)
     {
         string[] fields = template.Split('|');
         int width, height, x, y;
         if (fields.Length != 5 || !int.TryParse(fields[0], out width) ||
             !int.TryParse(fields[1], out height) || !int.TryParse(fields[2], out x) ||
             !int.TryParse(fields[3], out y) || x < 0 || y < 0 || x >= width || y >= height)
-            return;
+            return "invalid-calibration";
 
         uint processId;
         IntPtr target = FindVisibleTftWindow(width, height, out processId);
-        if (target == IntPtr.Zero) return;
+        if (target == IntPtr.Zero) return "window-unavailable";
 
         Rect client;
         Point origin = new Point();
         if (!GetClientRect(target, out client) ||
             client.Right != width || client.Bottom != height || !ClientToScreen(target, ref origin))
-            return;
+            return "window-unavailable";
 
         Point button = new Point { X = origin.X + x, Y = origin.Y + y };
         Rectangle sample = SampleBounds(button);
         Rectangle clientOnScreen = new Rectangle(origin.X, origin.Y, width, height);
-        if (!clientOnScreen.Contains(sample)) return;
+        if (!clientOnScreen.Contains(sample)) return "invalid-calibration";
         byte[] expected = Convert.FromBase64String(fields[4]);
-        if (expected.Length != SampleSize || Contrast(expected) < 12) return;
+        if (expected.Length != SampleSize || Contrast(expected) < 12) return "invalid-calibration";
 
-        bool verifiedOnDesktop = IsSampleVisible(target, client, origin, button);
+        return VerifyAndAccept(target, processId, client, origin, button, expected, deadline);
+    }
+
+    private static string VerifyAndAccept(IntPtr target, uint processId, Rect client, Point origin,
+        Point button, byte[] expected, long deadline)
+    {
+        Rectangle sample = SampleBounds(button);
+        Rectangle clientOnScreen = new Rectangle(origin.X, origin.Y, client.Right, client.Bottom);
+        bool verifiedOnDesktop = IsSampleVisible(target, client, origin, button) &&
+            SameText(expected, TryReadSample(button));
         if (verifiedOnDesktop)
         {
-            if (!SameText(expected, ReadSample(button))) return;
             Thread.Sleep(55);
-            if (!IsFresh(deadline) || !AtOriginalPosition(target, client, origin)) return;
+            if (!IsFresh(deadline)) return "expired";
+            if (!AtOriginalPosition(target, client, origin)) return "window-unavailable";
 
-            verifiedOnDesktop = IsSampleVisible(target, client, origin, button);
-            if (verifiedOnDesktop && !SameText(expected, ReadSample(button))) return;
+            verifiedOnDesktop = IsSampleVisible(target, client, origin, button) &&
+                SameText(expected, TryReadSample(button));
         }
         if (!verifiedOnDesktop &&
             !TftWindowCapture.MatchesButton(target, clientOnScreen, sample,
                 (pixels) => SameText(expected, pixels), deadline))
-            return;
+            return "capture-mismatch";
 
         Point messageOrigin = origin, messageButton = button;
         if (!PhysicalToLogicalPointForPerMonitorDPI(target, ref messageOrigin) ||
             !PhysicalToLogicalPointForPerMonitorDPI(target, ref messageButton))
-            return;
+            return "coordinate-mapping-failed";
 
-        if (IsFresh(deadline) && WindowProcessId(target) == processId &&
-            AtOriginalPosition(target, client, origin) &&
-            IsWindowVisible(target) && !IsIconic(target) &&
-            (!verifiedOnDesktop || IsSampleVisible(target, client, origin, button)) &&
-            PostClick(target, messageButton.X - messageOrigin.X, messageButton.Y - messageOrigin.Y))
-            Console.WriteLine("posted");
+        if (!IsFresh(deadline)) return "expired";
+        if (WindowProcessId(target) != processId || !AtOriginalPosition(target, client, origin) ||
+            !IsWindowVisible(target) || IsIconic(target) ||
+            (verifiedOnDesktop && !IsSampleVisible(target, client, origin, button)))
+            return "window-unavailable";
+
+        return PostClick(target, messageButton.X - messageOrigin.X, messageButton.Y - messageOrigin.Y);
     }
 
     private static IntPtr FindVisibleTftWindow(int width, int height, out uint processId)
@@ -138,7 +206,8 @@ internal static class TftReadyCheck
             Rect client;
             uint owner = WindowProcessId(window);
             if (!processIds.Contains(owner) || !IsWindowVisible(window) || IsIconic(window) ||
-                !GetClientRect(window, out client) || client.Right != width || client.Bottom != height)
+                !GetClientRect(window, out client) || client.Right < 320 || client.Bottom < 240 ||
+                (width != 0 && (client.Right != width || client.Bottom != height)))
                 return true;
 
             if (target != IntPtr.Zero) return false;
@@ -152,20 +221,21 @@ internal static class TftReadyCheck
         return target;
     }
 
-    private static bool PostClick(IntPtr target, int x, int y)
+    private static string PostClick(IntPtr target, int x, int y)
     {
         if (target == IntPtr.Zero || x < 0 || x > short.MaxValue || y < 0 || y > short.MaxValue)
-            return false;
+            return "coordinate-mapping-failed";
 
         IntPtr coordinates = new IntPtr((y << 16) | x);
         if (!PostMessage(target, WmMouseMove, UIntPtr.Zero, coordinates) ||
             !PostMessage(target, WmLeftButtonDown, new UIntPtr(1), coordinates))
-            return false;
+            return "input-rejected-" + Marshal.GetLastWin32Error();
 
         // Once the press is queued, do not send another press on this ready check.
-        if (!PostMessage(target, WmLeftButtonUp, UIntPtr.Zero, coordinates))
-            PostMessage(target, WmLeftButtonUp, UIntPtr.Zero, coordinates);
-        return true;
+        if (!PostMessage(target, WmLeftButtonUp, UIntPtr.Zero, coordinates) &&
+            !PostMessage(target, WmLeftButtonUp, UIntPtr.Zero, coordinates))
+            return "release-rejected-" + Marshal.GetLastWin32Error();
+        return "posted";
     }
 
     private static uint WindowProcessId(IntPtr window)
@@ -205,13 +275,18 @@ internal static class TftReadyCheck
             OwnsPoint(target, new Point { X = last.X, Y = first.Y });
     }
 
-    private static byte[] ReadSample(Point center)
+    private static byte[] TryReadSample(Point center)
     {
         using (Bitmap image = new Bitmap(SampleWidth, SampleHeight, PixelFormat.Format32bppRgb))
         {
-            using (Graphics graphics = Graphics.FromImage(image))
-                graphics.CopyFromScreen(center.X - SampleWidth / 2, center.Y - SampleHeight / 2,
-                    0, 0, image.Size);
+            try
+            {
+                using (Graphics graphics = Graphics.FromImage(image))
+                    graphics.CopyFromScreen(center.X - SampleWidth / 2, center.Y - SampleHeight / 2,
+                        0, 0, image.Size);
+            }
+            catch (System.ComponentModel.Win32Exception) { return null; }
+            catch (ExternalException) { return null; }
             byte[] sample = new byte[SampleSize];
             for (int y = 0; y < SampleHeight; y++)
                 for (int x = 0; x < SampleWidth; x++)
@@ -248,6 +323,7 @@ internal static class TftReadyCheck
     // Normalized correlation tolerates the brightness change on hover while requiring the same glyphs.
     private static bool SameText(byte[] expected, byte[] actual)
     {
+        if (actual == null || actual.Length != SampleSize) return false;
         double expectedSum = 0, actualSum = 0, product = 0;
         for (int i = 0; i < SampleSize; i++)
         {
@@ -277,6 +353,6 @@ internal static class TftReadyCheck
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll")] private static extern bool PhysicalToLogicalPointForPerMonitorDPI(IntPtr window, ref Point point);
-    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
+    [DllImport("user32.dll", EntryPoint = "PostMessageW", SetLastError = true)]
     private static extern bool PostMessage(IntPtr window, uint message, UIntPtr wParam, IntPtr lParam);
 }

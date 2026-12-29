@@ -665,8 +665,8 @@ AutoGameflow:
     notify: 仅提醒
     auto: 自动接受
     delaySeconds: 自动接受延迟（秒）
-    calibration: 校准接受按钮
-    instructions: 点击校准并在两分钟内排队。找到对局时，把鼠标放在「接受」文字中央，按 Ctrl+Alt+F8，再手动接受本局。云顶窗口可被遮挡，最小化时请还原窗口。更改窗口大小、缩放或语言后请重新校准。
+    calibration: 手动校准（可选）
+    instructions: 自动接受会在找到对局时识别「接受」文字。仅在识别失败时使用校准。校准有效期为 10 分钟，弹窗出现时把鼠标放在「接受」文字中央，按 Ctrl+Alt+F8。自动模式将尝试接受本局。
     calibrate: 开始校准
     recalibrate: 重新校准
     cancelCalibration: 取消校准
@@ -677,14 +677,14 @@ AutoGameflow:
       searching: 正在匹配
       found: 已找到对局，请在云顶客户端确认
       accepting: 正在核对接受按钮
-      buttonUnavailable: 未识别到接受按钮，请在云顶客户端确认
+      buttonUnavailable: 未能自动接受，请在客户端确认。若按钮识别失败，可尝试手动校准。
       cancelled: 已取消本次自动接受
-      needsCalibration: 请先校准接受按钮，本局请手动确认
-      calibrationArmed: 等待校准，弹窗出现时按 Ctrl+Alt+F8
+      calibrationArmed: 弹窗出现时，把鼠标放在「接受」文字中央，按 Ctrl+Alt+F8。自动模式将尝试接受本局。
       calibrationFailed: 校准未完成，请重试并把鼠标放在「接受」文字中央
-      calibrated: 已保存校准，本局请手动接受
+      calibrated: 已保存校准
       shortcutUnavailable: Ctrl+Alt+F8 已被占用，请释放后重试
       clickSent: 已向云顶窗口发送接受操作，等待客户端确认
+      confirmationMissing: 云顶未确认接受，请在客户端手动确认
       accepted: 云顶客户端已确认接受
       expired: 本次匹配确认已超时
       error: 无法监控云顶匹配，请查看小助手日志

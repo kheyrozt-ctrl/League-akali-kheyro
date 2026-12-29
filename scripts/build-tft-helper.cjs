@@ -16,11 +16,13 @@ if (process.platform === 'win32') {
       '/optimize+',
       '/reference:System.Drawing.dll',
       '/reference:' + join(framework, 'System.Runtime.dll'),
-      ...['Foundation', 'Graphics', 'Storage'].map(
+      '/reference:' + join(framework, 'System.Runtime.WindowsRuntime.dll'),
+      ...['Foundation', 'Globalization', 'Graphics', 'Media', 'Security', 'Storage'].map(
         (name) => '/reference:' + join(metadata, `Windows.${name}.winmd`)
       ),
       '/out:' + join(output, 'tft-ready-check.exe'),
       join(__dirname, 'TftReadyCheck.cs'),
+      join(__dirname, 'TftAcceptText.cs'),
       join(__dirname, 'TftWindowCapture.cs')
     ],
     { stdio: 'inherit' }
